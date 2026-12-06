@@ -33,7 +33,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--display);l
 <div class="top">
   <button type="button" class="home" id="home" aria-label="Home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M10 21v-6h4v6"/></svg></button>
   <span class="brand">FarmAI</span>
-  <nav class="tabs" id="tabs" hidden aria-label="Views"><a href="#pipeline" data-v="pipeline">AI pipeline</a><a href="#requirements" data-v="requirements">Requirements</a></nav>
+  <nav class="tabs" id="tabs" hidden aria-label="Views"><a href="#pipeline" data-v="pipeline">AI pipeline</a><a href="#requirements" data-v="requirements">Requirements</a><a href="#guide" data-v="guide">How it works</a></nav>
 </div>
 <p class="locked" id="locked">Chembiotech · FarmAI</p>
 <div id="app" hidden>
@@ -141,7 +141,8 @@ button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);
 .ag p{margin:0;font-size:.9rem;color:var(--muted)}
 .foot{max-width:1180px;margin:26px auto 0;padding:0 16px;color:var(--muted);font-size:.8rem}
 </style>
-<section class="around">
+<div class="more"><button type="button" id="moreBtn" aria-expanded="false" aria-controls="aroundSec">Show the rules around the pipeline</button></div>
+<section class="around" id="aroundSec" hidden>
   <h2>Around the pipeline</h2>
   <p>These rules run beside every issue, not inside one.</p>
   <div class="ag">
@@ -149,11 +150,195 @@ button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);
     <article><h3>Opus sweep</h3><span><span class="b opus">Opus · xhigh</span></span><p>After every 5 routine issues, or about 1,500 changed lines, one review reads their combined diff for design drift and weak tests, and runs fault injection.</p></article>
     <article><h3>Bug-to-test</h3><p>Every later bug is fixed with a test that fails without the fix. The origin issue is logged and its area moves up one risk class.</p></article>
     <article><h3>Weekly check</h3><p>The orchestrator summarises tokens, findings and later bugs per class, then raises any class that leaks bugs: effort first, then model.</p></article>
-    <article><h3>Session handover</h3><span><span class="b haiku">Haiku · low</span></span><p>At each pause the session writes STATE.md, commits, packs the repository and copies it to the Mac so the next session resumes from it.</p></article>
+    <article><h3>Session handover</h3><span><span class="b haiku">Haiku · low</span></span><p>At each pause the session writes STATE.md, commits, packs the repository and copies it to your PC so the next session resumes from it.</p></article>
     <article><h3>Before a real farm</h3><p>Alert-path failure drills, load and soak tests, security scans and a penetration test must pass. These are planned in ISS-0009, 0150, 0154 and 0155.</p></article>
   </div>
 </section>
 <p class="foot">Source: docs/project/WORKFLOW.md section 5 and ISSUE-METRICS.csv in the FarmAI repository. Token figures are measured totals for merged issues (ISS-0007, ISS-0006, ISS-0004, ISS-0005, ISS-0010), not forecasts. Fault injection stands in for mutation testing, which cannot run on the current xunit v3 setup.</p>
+</div>
+
+<div id="v-guide" hidden>
+<style>
+.gd{max-width:1000px;margin:0 auto;padding:28px 16px 64px;display:flex;flex-direction:column;gap:26px}
+.gd h2{font-size:1.2rem;margin:0 0 6px}
+.gd h3{font-size:1rem;margin:0}
+.gd p{margin:6px 0 0;max-width:70ch}
+.gd code{font-family:var(--mono);font-size:.84em;background:var(--bg);border:1px solid var(--line);border-radius:5px;padding:1px 5px}
+.toc{display:flex;flex-wrap:wrap;gap:6px}
+.toc a{font-size:.84rem;color:var(--ink);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:4px 12px;background:var(--surface)}
+.toc a:hover{border-color:var(--accent)}
+.flow{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;counter-reset:f}
+.flow div{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px;counter-increment:f;position:relative}
+.flow div::before{content:counter(f);font-family:var(--mono);font-size:.72rem;color:var(--muted)}
+.flow div p{font-size:.86rem;color:var(--muted);margin:4px 0 0}
+.tree{background:var(--surface);border:1px solid var(--line);border-radius:10px;overflow-x:auto}
+.tree table{border-collapse:collapse;width:100%;font-size:.88rem}
+.tree td{padding:7px 12px;border-top:1px solid var(--line);vertical-align:top}
+.tree tr:first-child td{border-top:0}
+.tree td:first-child{font-family:var(--mono);font-size:.82rem;white-space:nowrap}
+.tree .i1{padding-left:28px}.tree .i2{padding-left:46px}
+.steps{display:flex;flex-direction:column;gap:10px;counter-reset:s}
+.steps article{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px;display:grid;grid-template-columns:34px minmax(0,1fr);gap:4px 12px;counter-increment:s}
+.steps article::before{content:counter(s);grid-row:span 3;width:28px;height:28px;border-radius:50%;background:var(--accent);color:var(--bg);display:grid;place-items:center;font-weight:600;font-size:.85rem}
+.steps .files{font-family:var(--mono);font-size:.78rem;color:var(--muted);margin-top:6px}
+pre{font-family:var(--mono);font-size:.8rem;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 14px;overflow-x:auto;margin:8px 0 0;line-height:1.55}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+.cols article{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px}
+dl.gl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 16px;margin:8px 0 0;font-size:.9rem}
+dl.gl dt{font-weight:600}
+dl.gl dd{margin:0;color:var(--muted)}
+@media (max-width:520px){dl.gl{grid-template-columns:1fr}dl.gl dd{margin-bottom:6px}}
+</style>
+<div class="gd">
+  <header>
+    <h1>How the FarmAI build works</h1>
+    <p class="sub">A guide for anyone who wants to follow or learn the process: where every file lives, what happens to it as one issue goes from idea to merged code, and how the AI sessions hand work to each other.</p>
+    <nav class="toc" aria-label="Guide sections" style="margin-top:12px">
+      <a href="#g-big">Big picture</a><a href="#g-files">Where files live</a><a href="#g-issue">Life of one issue</a><a href="#g-team">Agents together</a><a href="#g-commits">Branches and commits</a><a href="#g-session">Sessions and the copy on your PC</a><a href="#g-gates">Checks you can run</a><a href="#g-words">Words used</a>
+    </nav>
+  </header>
+
+  <section id="g-big">
+    <h2>The big picture</h2>
+    <p>Everything is planned and recorded inside the repository as plain files. There is no GitHub and no ticket system (ADR-0002): issues, tasks, pull requests and reviews are Markdown files, and git history is the audit trail.</p>
+    <div class="flow" style="margin-top:12px">
+      <div><h3>Specification</h3><p>Source documents in <code>docs/source</code> become 522 requirements.</p></div>
+      <div><h3>Backlog</h3><p>Requirements are grouped into 182 issues, each split into tasks, ordered in 14 phases.</p></div>
+      <div><h3>Build session</h3><p>An Opus orchestrator picks issues and hands each job to an agent with a short brief.</p></div>
+      <div><h3>Agents</h3><p>Implementers, reviewers and testers work in their own copy of the code.</p></div>
+      <div><h3>Main branch</h3><p>Only tested, reviewed work is merged, one issue at a time.</p></div>
+      <div><h3>Copy on your PC</h3><p>At each pause the whole repository is copied to your PC.</p></div>
+    </div>
+  </section>
+
+  <section id="g-files">
+    <h2>Where files live</h2>
+    <p>The top of the repository, and what each folder is for.</p>
+    <div class="tree" style="margin-top:10px"><table>
+      <tr><td>CLAUDE.md, AGENTS.md</td><td>The project brief every AI agent reads first: rules, layout, what not to do.</td></tr>
+      <tr><td>FarmAI.slnx</td><td>The .NET solution that ties all projects together. <code>Directory.*.props</code> set shared build rules (warnings are errors, pinned package versions).</td></tr>
+      <tr><td>src/</td><td>Production code.</td></tr>
+      <tr><td class="i1">Hosts/</td><td>Runnable programs: Api, Identity, Ingestion, Evaluation, Notification, Jobs, Migrations, and AppHost (Aspire, for local runs).</td></tr>
+      <tr><td class="i1">Modules/</td><td>Business features, one folder per module (Readings so far). Modules may not reach into each other's internals.</td></tr>
+      <tr><td class="i1">Shared/</td><td>Code every module uses: SharedKernel (results, errors, entities), Persistence (database, business separation), Messaging (Wolverine, outbox), Endpoints.</td></tr>
+      <tr><td>tests/</td><td>Unit, integration and architecture tests. Test names carry the requirement ID they prove.</td></tr>
+      <tr><td>web/, mobile/, edge/</td><td>React portal, Flutter phone app and the house gateway (built in later phases).</td></tr>
+      <tr><td>deploy/</td><td>Helm charts for Kubernetes, including the migration job and alert-path priorities.</td></tr>
+      <tr><td>security/</td><td>Threat models, scan settings and security policies.</td></tr>
+      <tr><td>tools/</td><td>Scripts that run the process.</td></tr>
+      <tr><td class="i1">ci/</td><td><code>run.sh</code> runs every check; also the merge gate, licence, secrets, vulnerability and test-name checks.</td></tr>
+      <tr><td class="i1">dev/</td><td>Commit-message hook, <code>risk_class.py</code>, <code>pack-mirror.sh</code>, cloud bootstrap.</td></tr>
+      <tr><td class="i1">backlog/</td><td><code>board.py</code> builds the board; <code>progress.py</code> feeds the progress page.</td></tr>
+      <tr><td>docs/</td><td>Everything written about the product and the process.</td></tr>
+      <tr><td class="i1">source/</td><td>The original documents the requirements came from.</td></tr>
+      <tr><td class="i1">requirements/</td><td>One file per area (ACC, ALR, FND…), each requirement with acceptance criteria. <code>TRACEABILITY.md</code> links requirement → issue → test.</td></tr>
+      <tr><td class="i1">backlog/</td><td><code>issues/ISS-NNNN-*.md</code> (one file per issue with its task checklist), <code>EPICS.md</code>, <code>BOARD.md</code>.</td></tr>
+      <tr><td class="i1">project/</td><td>How the work runs: <code>WORKFLOW.md</code> (rules, models), <code>PHASES.md</code> (order), <code>STATE.md</code> (resume point), <code>BUILD-SESSION.md</code>, <code>ISSUE-METRICS.csv</code>, <code>OPEN-DECISIONS.md</code>.</td></tr>
+      <tr><td class="i1">pull-requests/</td><td><code>PR-NNNN.md</code>: what an issue changed, test results, review findings and follow-ups.</td></tr>
+      <tr><td class="i1">reviews/</td><td>Full code, requirements and blind review reports.</td></tr>
+      <tr><td class="i1">adr/</td><td>Architecture decisions (0001–0012), each with its reasons. Binding for every agent.</td></tr>
+      <tr><td>.claude/skills/</td><td>Step-by-step procedures the agents follow: implement-task, unit-tests, code-review, verify-requirements, blind-review, mechanical, backlog.</td></tr>
+    </table></div>
+  </section>
+
+  <section id="g-issue">
+    <h2>Life of one issue, file by file</h2>
+    <p>Example: ISS-0010, "a reading arrives and is stored". These are the files touched at each step.</p>
+    <div class="steps" style="margin-top:12px">
+      <article><h3>Pick and open a worktree</h3><p>The orchestrator checks the issue's <code>depends_on</code> and creates a separate working copy on a new branch, so several issues can be built at once without touching each other.</p><p class="files">reads docs/backlog/issues/ISS-0010-*.md · creates branch feat/ISS-0010-… in /home/claude/wt/ISS-0010</p></article>
+      <article><h3>Set the risk class</h3><p>A script looks at which files will change and says routine, high or critical. That decides the models and reviews.</p><p class="files">tools/dev/risk_class.py</p></article>
+      <article><h3>Design note (critical only)</h3><p>Every way the feature could fail is listed and mapped to a test before code is written.</p><p class="files">docs/pull-requests/PR-0010.md (design section)</p></article>
+      <article><h3>Tests first</h3><p>Acceptance tests are written from the requirement, run and seen to fail, then committed on their own.</p><p class="files">tests/… · commit "test(readings): failing first-slice tests …"</p></article>
+      <article><h3>Implement</h3><p>Code is written until the tests pass. Each commit names its requirement and task.</p><p class="files">src/Modules/Readings/… · src/Hosts/FarmAI.Ingestion/…</p></article>
+      <article><h3>Run the gates</h3><p>Build with zero warnings, all tests, architecture rules, contracts, licences, secrets. Twice.</p><p class="files">dotnet build · dotnet test · tools/ci/run.sh</p></article>
+      <article><h3>Review and fix</h3><p>Independent reviewers read only the changed files. Findings are fixed with new commits and tests.</p><p class="files">docs/reviews/… · docs/pull-requests/PR-0010.md (findings)</p></article>
+      <article><h3>Record</h3><p>Tasks are ticked, the issue is marked Done, requirements are linked to their tests.</p><p class="files">docs/backlog/issues/ISS-0010-*.md · docs/requirements/TRACEABILITY.md · docs/backlog/BOARD.md</p></article>
+      <article><h3>Merge</h3><p>The branch is rebased on main and merged with a fast-forward, so history stays a straight line.</p><p class="files">main</p></article>
+      <article><h3>Measure and save the state</h3><p>One metrics row, and the resume point is updated so the next session knows where to continue.</p><p class="files">docs/project/ISSUE-METRICS.csv · docs/project/STATE.md</p></article>
+    </div>
+  </section>
+
+  <section id="g-team">
+    <h2>How the agents work together</h2>
+    <p>Many agents work at the same time without stepping on each other. They never chat with one another: they coordinate through the orchestrator, separate working copies and files in the repository.</p>
+    <div class="team">
+      <div class="lane-h"><span></span><b>Issue A (critical)</b><b>Issue B (routine)</b><b>Issue C (high)</b></div>
+      <div class="lane-r"><span>Orchestrator</span><i class="op" style="grid-column:2/5">plans, starts agents, waits for reports, merges one at a time</i></div>
+      <div class="lane-r"><span>Build</span><i class="op">design note + Opus builder</i><i class="so">Sonnet builder</i><i class="so">Sonnet builder</i></div>
+      <div class="lane-r"><span>Check</span><i class="sc">gates</i><i class="sc">gates</i><i class="sc">gates</i></div>
+      <div class="lane-r"><span>Review</span><i class="op">4 reviewers at once</i><i class="so">quick review</i><i class="op">Opus + Sonnet</i></div>
+      <div class="lane-r"><span>Record</span><i class="ha">Haiku</i><i class="ha">Haiku</i><i class="ha">Haiku</i></div>
+      <p class="cap">Three issues in flight at once, each in its own worktree. Columns run side by side; rows happen in order.</p>
+    </div>
+    <div class="steps" style="margin-top:14px">
+      <article><h3>One boss, many workers</h3><p>The orchestrator is the only agent that sees the whole plan. It reads <code>STATE.md</code> and the issue files, decides what can run in parallel, and starts each worker with a short written brief: the worktree, the issue, its requirement IDs, the ADRs, the commands to run and the report it expects back.</p></article>
+      <article><h3>Separate desks</h3><p>Each issue gets its own worktree and branch, so two builders never edit the same files at the same time. Two issues run in parallel only when neither depends on the other (<code>depends_on</code> in the issue file).</p></article>
+      <article><h3>Hand-offs through files</h3><p>Agents pass work on through the repository, not through conversation: commits on the branch, the PR record, review reports in <code>docs/reviews</code>. The next agent reads those files, so nothing depends on anyone's memory.</p></article>
+      <article><h3>Independent eyes</h3><p>A reviewer never reviews its own work and starts fresh from a brief. On critical issues the code reviewer and the adversarial reviewer don't see each other's findings. The blind reviewer of a screen is never shown the code.</p></article>
+      <article><h3>Reports, not chatter</h3><p>Each worker ends with a short report: what it did, test results, findings, tokens used. The orchestrator reads only these summaries, never long test output, which keeps its own work small and cheap.</p></article>
+      <article><h3>One merge at a time</h3><p>Finished issues queue for main. Each is rebased on the latest main and tested again before it merges. If two issues touched the same risky file, an Opus resolver fixes the conflict and the result is re-reviewed.</p></article>
+      <article><h3>Shared memory</h3><p><code>STATE.md</code> is the team's whiteboard: what merged, what is in progress, what is next. Any new session or agent reads it first and updates it after every step, so the team can stop and restart without losing its place.</p></article>
+    </div>
+  </section>
+
+  <section id="g-commits">
+    <h2>Branches and commits</h2>
+    <p>Every commit message follows one format, checked by a git hook before the commit is accepted. The IDs make it possible to trace any line of code back to a requirement.</p>
+<pre>type(scope): what changed [REQUIREMENT-ID] [TASK-ID]
+
+feat(readings): reading intake stores and announces readings via the outbox [ING-001] [TSK-0010-2]
+fix(messaging): outbox DbContext options per scope, not captured from the root [SEC-004] [TSK-0010-2]
+docs(project): ISS-0006, ISS-0007, ISS-0010 merged; metrics; paused 16:40 [TSK-0000-14]</pre>
+    <div class="cols" style="margin-top:12px">
+      <article><h3>Types</h3><p>feat, fix, test, docs, refactor, perf, build, ci, chore. Housekeeping uses task IDs <code>TSK-0000-N</code>.</p></article>
+      <article><h3>Branches</h3><p><code>feat/ISS-NNNN-short-name</code>, one per issue, deleted after the merge. Main only ever moves forward.</p></article>
+      <article><h3>Why rebase</h3><p>Rebasing before merging replays the issue's commits on top of the latest main, so each one still passes the tests and history reads in order.</p></article>
+    </div>
+  </section>
+
+  <section id="g-session">
+    <h2>Sessions and the copy on your PC</h2>
+    <p>The building happens in a cloud workspace. Your PC holds the lasting copy, and every session starts and ends there.</p>
+    <div class="cols" style="margin-top:12px">
+      <article><h3>Start</h3><p>Pack the repository on your PC, copy it into the cloud workspace, run <code>tools/dev/bootstrap-cloud.sh</code>, recreate worktrees for unmerged branches, read <code>STATE.md</code>.</p></article>
+      <article><h3>Run</h3><p>The orchestrator only coordinates. Agents get short briefs naming the worktree, issue, requirement IDs, ADRs and commands, and report back with token counts.</p></article>
+      <article><h3>Pause</h3><p>Stop agents at a clean point, commit half-done work as "work in progress, paused", update <code>STATE.md</code>, pack, copy to your PC and replace its folder with <code>rsync --delete</code>.</p></article>
+    </div>
+<pre>bash tools/dev/pack-mirror.sh          # archive of the repo, split into 20 MB parts
+# parts copied to &lt;your FarmAI folder&gt;/.mirror-incoming/ on your PC
+cat parts > m.tar.gz &amp;&amp; tar -xzf m.tar.gz -C x
+rsync -a --delete --exclude .mirror-incoming --exclude .mirror-outgoing x/ &lt;your FarmAI folder&gt;/</pre>
+  </section>
+
+  <section id="g-gates">
+    <h2>Checks you can run yourself</h2>
+    <p>From the repository folder on your PC, with the .NET 10 SDK and Docker installed:</p>
+<pre>dotnet build FarmAI.slnx                 # must finish with 0 warnings
+dotnet test --solution FarmAI.slnx       # unit, integration and architecture tests
+bash tools/ci/run.sh                     # every CI stage, one report
+bash tools/ci/python-tests.sh            # tests for the process scripts
+git log --oneline | head                 # what was merged most recently
+python3 tools/backlog/board.py           # rebuild the issue board</pre>
+    <p>To follow the reasoning behind any change, open its pull request record in <code>docs/pull-requests</code>, then the decision records in <code>docs/adr</code> it refers to.</p>
+  </section>
+
+  <section id="g-words">
+    <h2>Words used</h2>
+    <dl class="gl">
+      <dt>Requirement</dt><dd>One thing the system must do, with an ID like ALR-010 and acceptance criteria that a test can prove.</dd>
+      <dt>Issue</dt><dd>A unit of work (ISS-0010) that delivers some requirements; one pull request per issue.</dd>
+      <dt>Task</dt><dd>A step inside an issue (TSK-0010-2), small enough for one sitting.</dd>
+      <dt>Phase</dt><dd>A group of issues that together reach a milestone; 14 in total.</dd>
+      <dt>Worktree</dt><dd>A second working copy of the same repository on its own branch, so issues run in parallel.</dd>
+      <dt>Gate</dt><dd>An automatic check that must pass before review or merge.</dd>
+      <dt>Risk class</dt><dd>Routine, high or critical, set by script from the files changed; decides models and reviews.</dd>
+      <dt>Orchestrator</dt><dd>The AI session that plans, assigns and merges but does not write code itself.</dd>
+      <dt>Outbox</dt><dd>Messages are saved with the data in one database transaction and sent afterwards, so nothing is lost.</dd>
+      <dt>Row-level security</dt><dd>A database rule that hides one business's rows from another, as a second wall behind the code.</dd>
+      <dt>ADR</dt><dd>Architecture decision record: a short file explaining one design choice and why.</dd>
+    </dl>
+  </section>
+</div>
 </div>
 
 <div id="v-requirements" hidden>
@@ -167,26 +352,43 @@ button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);
 
 <script>
 (function(){
-  /* Home-button gate: 4 quick clicks, each within 0.5 s of the last, then 2 s with no click opens the view. */
-  var clicks=0,lastAt=0,waitT=null,open=false;
+  /* Home-button gate: 4 quick clicks (each within 0.5 s of the last), a pause of 1 to 5 s, then 3 quick clicks. Any other rhythm starts over. */
+  var phase=0,count=0,lastAt=0,openT=null,open=false;
   document.getElementById('home').addEventListener('click',function(){
     if(open){location.hash='#pipeline';return;}
-    var now=Date.now();clearTimeout(waitT);
-    clicks=(now-lastAt<=500)?clicks+1:1;lastAt=now;
-    if(clicks===4)waitT=setTimeout(unlock,2000);else if(clicks>4)clicks=0;
+    var now=Date.now(),gap=now-lastAt;lastAt=now;clearTimeout(openT);
+    if(phase===0){count=(gap<=500)?count+1:1;if(count===4)phase=1;return;}
+    if(phase===1){
+      if(gap>=1000&&gap<=5000){phase=2;count=1;return;}
+      phase=0;count=1;return;
+    }
+    if(gap<=500){count++;if(count===3)openT=setTimeout(unlock,600);else if(count>3){phase=0;count=0;}}
+    else{phase=0;count=1;}
   });
   function unlock(){open=true;document.getElementById('locked').hidden=true;document.getElementById('app').hidden=false;document.getElementById('tabs').hidden=false;route();}
   function route(){
     if(!open)return;
-    var v=location.hash==='#requirements'?'requirements':'pipeline';
+    var h=location.hash,v=h==='#requirements'?'requirements':(h==='#guide'||h.indexOf('#g-')===0)?'guide':'pipeline';
     document.getElementById('v-pipeline').hidden=v!=='pipeline';
     document.getElementById('v-requirements').hidden=v!=='requirements';
+    document.getElementById('v-guide').hidden=v!=='guide';
+    if(v==='guide'){
+      var secs=[].slice.call(document.querySelectorAll('.gd section')),id=h.indexOf('#g-')===0?h.slice(1):'g-big';
+      if(!document.getElementById(id))id='g-big';
+      secs.forEach(function(x,i){x.hidden=x.id!==id;
+        var nav=x.querySelector('.gnav');if(!nav){nav=document.createElement('div');nav.className='gnav';x.appendChild(nav);}
+        nav.innerHTML=(i>0?'<a href="#'+secs[i-1].id+'">← '+secs[i-1].querySelector('h2').textContent+'</a>':'<span></span>')+(i<secs.length-1?'<a href="#'+secs[i+1].id+'">'+secs[i+1].querySelector('h2').textContent+' →</a>':'');});
+      document.querySelectorAll('.toc a').forEach(function(a){if(a.getAttribute('href')==='#'+id)a.setAttribute('aria-current','true');else a.removeAttribute('aria-current');});
+      window.scrollTo(0,0);
+    }
     document.querySelectorAll('#tabs a').forEach(function(a){if(a.dataset.v===v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});
     if(v==='pipeline')window.dispatchEvent(new Event('resize'));
     var f=document.getElementById('monframe');
     if(v==='requirements'&&!f.getAttribute('src'))f.setAttribute('src','monitor/index.html');
   }
   window.addEventListener('hashchange',route);
+  var mb=document.getElementById('moreBtn'),ar=document.getElementById('aroundSec');
+  mb.addEventListener('click',function(){var o=ar.hidden;ar.hidden=!o;mb.setAttribute('aria-expanded',String(o));mb.textContent=o?'Hide the rules around the pipeline':'Show the rules around the pipeline';});
 })();
 </script>
 
@@ -286,5 +488,90 @@ button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);
   setPlay();render();loop();
 })();
 </script>
+<style>
+/* Readability pass: larger type, calmer spacing, sticky navigation, clearer section rhythm. */
+:root{--muted:#4f5c57}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--muted:#a9b6b0}}
+:root[data-theme="dark"]{--muted:#a9b6b0}
+html{scroll-padding-top:84px}
+body{font-size:16.5px;line-height:1.65;-webkit-font-smoothing:antialiased}
+.top{position:sticky;top:0;z-index:20;max-width:none;padding:12px max(16px,calc((100% - 1180px)/2 + 16px));background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.brand{font-size:1.05rem}
+.tabs a{font-size:.95rem;padding:8px 16px}
+h1{font-size:clamp(1.7rem,3.4vw,2.3rem);letter-spacing:-.01em;line-height:1.2}
+.sub{font-size:1.05rem;margin-top:10px}
+.wrap{padding-top:36px;gap:20px}
+.bar{padding:14px 16px;border-radius:12px}
+.legend{font-size:.9rem;gap:10px 22px}
+.grid{gap:14px}
+.card{padding:16px;border-radius:12px;gap:9px}
+.card h3{font-size:1.04rem;line-height:1.3}
+.card .n{font-size:.76rem}
+.under{gap:18px;margin-top:26px}
+.panel{padding:20px;border-radius:12px}
+.panel h2{font-size:1.12rem;margin-bottom:10px}
+.panel p{font-size:1rem}
+.log{font-size:.84rem;gap:8px}
+.around{margin-top:40px}
+.around h2,.gd h2{font-size:1.35rem;letter-spacing:-.005em}
+.ag{gap:14px}
+.ag article{padding:18px;border-radius:12px}
+.ag p{font-size:.95rem;line-height:1.6}
+.foot{font-size:.85rem;max-width:1180px;line-height:1.6}
+.gd{max-width:960px;gap:44px;padding-top:36px}
+.gd section{scroll-margin-top:84px}
+.gd section>h2{padding-left:12px;border-left:4px solid var(--accent);margin-bottom:8px}
+.gd p{font-size:1.02rem;line-height:1.7}
+.toc{margin-top:18px!important;gap:8px}
+.toc a{font-size:.9rem;padding:6px 14px}
+.flow{gap:12px}
+.flow div{padding:16px;border-radius:12px}
+.flow div h3{font-size:1rem;margin-top:2px}
+.flow div p{font-size:.92rem;line-height:1.55}
+.tree{border-radius:12px}
+.tree table{font-size:.95rem}
+.tree td{padding:10px 14px;line-height:1.55}
+.tree tr:nth-child(even) td{background:color-mix(in srgb,var(--bg) 55%,transparent)}
+.tree td:first-child{font-size:.86rem;color:var(--accent)}
+.steps{gap:12px}
+.steps article{padding:18px;border-radius:12px;grid-template-columns:40px minmax(0,1fr)}
+.steps article::before{width:32px;height:32px}
+.steps h3{font-size:1.04rem}
+.steps p{font-size:.98rem!important}
+.steps .files{font-size:.82rem!important;background:var(--bg);border-radius:8px;padding:6px 10px;margin-top:10px!important}
+pre{font-size:.86rem;padding:16px 18px;border-radius:12px;line-height:1.7}
+.cols{gap:14px}
+.cols article{padding:18px;border-radius:12px}
+.cols article p{font-size:.96rem}
+dl.gl{font-size:.98rem;gap:10px 22px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:18px 20px}
+.mon{padding-top:20px}
+.mon iframe{height:calc(100vh - 120px);border-radius:12px}
+.locked{font-size:1.05rem}
+@media (max-width:600px){body{font-size:16px}.top{gap:10px}.tabs{margin-left:0;width:100%;overflow-x:auto}.tabs a{white-space:nowrap}}
+</style>
+<style>
+/* Compact guide: one section at a time, chosen from the buttons. */
+.gd{gap:22px!important}
+.gd header{display:flex;flex-direction:column}
+.toc a[aria-current="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:600}
+.gd section{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:22px 22px 18px}
+.gd section .tree,.gd section .flow div,.gd section .steps article,.gd section .cols article,.gd section pre,.gd section dl.gl{background:var(--bg)}
+.gnav{display:flex;justify-content:space-between;gap:12px;margin-top:22px;padding-top:14px;border-top:1px solid var(--line);flex-wrap:wrap}
+.gnav a{font-size:.92rem;color:var(--accent);text-decoration:none;font-weight:500}
+.gnav a:hover{text-decoration:underline}
+.more{max-width:1180px;margin:28px auto 0;padding:0 16px}
+.more button{border-radius:999px;padding:8px 18px}
+.around{margin-top:16px!important}
+.foot{margin-top:18px!important}
+</style>
+<style>
+.team{margin-top:14px;display:flex;flex-direction:column;gap:6px;overflow-x:auto}
+.lane-h,.lane-r{display:grid;grid-template-columns:110px repeat(3,minmax(150px,1fr));gap:6px;min-width:560px}
+.lane-h b{font-size:.84rem;text-align:center;color:var(--muted);font-weight:600}
+.lane-r span{font-size:.84rem;color:var(--muted);align-self:center}
+.lane-r i{font-style:normal;font-size:.84rem;text-align:center;padding:8px;border-radius:8px;border:1px solid currentColor}
+.lane-r .op{color:var(--opus)}.lane-r .so{color:var(--sonnet)}.lane-r .ha{color:var(--haiku)}.lane-r .sc{color:var(--script)}
+.team .cap{font-size:.86rem!important;color:var(--muted);margin-top:6px!important}
+</style>
 </body>
 </html>
