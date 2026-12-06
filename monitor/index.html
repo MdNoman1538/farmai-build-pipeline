@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FarmAI build progress</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a site office progress board: calm, exact, nothing decorative.
+   IDEA: the build as a road of 14 phases, each a strip that fills as tasks merge.
+   PICTURE: the phase road with fill bars, then the work in progress card.
+   COLOUR and TYPE: ice ground, ink, hot pink for work done; Space Grotesk + Inter.
+   LAYOUT: headline figures, tabs (Overview, Phases, Issues, Requirements), then the view. */
+:root{color-scheme:light dark;--bg:light-dark(#dff1f7,#06222e);--ink:light-dark(#06222e,#e3f3f8);--card:light-dark(#ffffff,#0c3242);--line:light-dark(#b9dbe6,#1d4a5b);--mute:light-dark(#3c5f6b,#9fc2cd);--hot:#ff2e7e;--hotink:light-dark(#c2185b,#ff6fa3);--chip:light-dark(#c8e7f1,#123c4d);--amber:light-dark(#8a5a00,#f3c26b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;margin:0}
+.band{padding:clamp(20px,3vw,40px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+.mute{color:var(--mute)}.tag{font-size:12px;background:var(--chip);border-radius:20px;padding:2px 9px;white-space:nowrap}
+.tag.done{background:var(--hot);color:#fff}.tag.prog{background:transparent;border:1px solid var(--hotink);color:var(--hotink)}
+.bar{height:8px;border-radius:4px;background:var(--chip);overflow:hidden}.bar i{display:block;height:100%;background:var(--hot)}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top h1{font-size:clamp(30px,4.4vw,46px);line-height:1.05;text-wrap:balance}
+.big{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,2fr);gap:18px;margin-top:18px;align-items:center}
+.pct b{font:700 clamp(54px,8vw,88px)/1 "Space Grotesk",sans-serif;color:var(--hotink);font-variant-numeric:tabular-nums}
+.pct span{display:block;font-size:15px;margin-top:4px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px}
+.kpi b{display:block;font:700 26px/1.1 "Space Grotesk",sans-serif;font-variant-numeric:tabular-nums}.kpi span{font-size:13px;color:var(--mute)}
+@media(max-width:700px){.big{grid-template-columns:1fr}}
+</style>
+<header class="band top"><div class="wrap">
+  <h1 id="title">Build progress</h1>
+  <p class="mute" id="stamp" style="margin:6px 0 0">Loading the latest numbers…</p>
+  <div class="big">
+    <div class="pct"><b id="pct">…</b><span>of all build tasks done</span><div class="bar" style="margin-top:10px;height:10px"><i id="pctbar" style="width:0"></i></div></div>
+    <div class="kpis" id="kpis"></div>
+  </div>
+</div></header>
+
+<style>
+.tabs{position:sticky;top:0;z-index:5;background:var(--bg);border-block:1px solid var(--line)}
+.tabs .wrap{display:flex;gap:4px;overflow-x:auto;padding:8px 0}
+.tabs a{flex:none;text-decoration:none;color:var(--ink);padding:10px 14px;border-radius:8px;min-height:44px;display:flex;align-items:center;font-weight:500}
+.tabs a[aria-current=page]{background:var(--card);box-shadow:inset 0 0 0 1px var(--line);font-weight:600}
+</style>
+<nav class="tabs" aria-label="Views"><div class="wrap band" style="padding-block:8px">
+  <a href="#overview">Overview</a><a href="#phases">Phases</a><a href="#issues">Issues</a><a href="#requirements">Requirements</a>
+</div></nav>
+
+<style>
+.road{display:grid;gap:8px}
+.ph{display:grid;grid-template-columns:2.2em minmax(0,1fr) minmax(90px,30%) 5.5em;gap:10px;align-items:center;padding:8px 12px;border-radius:10px;background:var(--card);border:1px solid var(--line);text-decoration:none;color:inherit}
+.ph .n{font:700 18px "Space Grotesk",sans-serif;color:var(--mute)}.ph.now{border-color:var(--hotink)}.ph.now .n{color:var(--hotink)}
+.ph .c{font-size:14px;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.cols{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:16px;margin-top:16px}
+.tasks{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:6px;font-size:15px}
+.tasks li{display:grid;grid-template-columns:22px minmax(0,1fr);gap:8px}
+.log{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:8px;font-size:14px}
+.log li{display:grid;grid-template-columns:5.2em minmax(0,1fr);gap:8px}.log code{overflow-wrap:anywhere}
+@media(max-width:800px){.cols{grid-template-columns:1fr}.ph{grid-template-columns:2em minmax(0,1fr) 4.8em}.ph .bar{grid-column:2/4}}
+</style>
+<main class="band" style="padding-top:18px"><div class="wrap">
+<section id="v-overview" hidden>
+  <h2 style="font-size:20px;margin-bottom:10px">The road to v1</h2>
+  <div class="road" id="road"></div>
+  <div class="cols">
+    <div class="card" id="now"></div>
+    <div class="card"><h3 style="font-size:17px">Latest changes on main</h3><ul class="log" id="log"></ul></div>
+  </div>
+</section>
+
+<section id="v-phases" hidden><div id="phases" style="display:grid;gap:12px"></div></section>
+
+<style>
+.fl{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:14px}
+.fl input,.fl select{font:inherit;font-size:16px;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:9px 12px;min-height:44px}
+.fl input{flex:1 1 240px}.fl .count{margin-left:auto;font-size:14px;color:var(--mute)}
+.rows{display:grid;gap:8px}
+details.row{background:var(--card);border:1px solid var(--line);border-radius:10px}
+details.row>summary{list-style:none;cursor:pointer;padding:11px 14px;display:grid;grid-template-columns:5.6em minmax(0,1fr) auto;gap:4px 12px;align-items:baseline;min-height:44px}
+details.row>summary::-webkit-details-marker{display:none}
+.rid{font:700 15px "Space Grotesk",sans-serif;white-space:nowrap}.tags{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.sub{grid-column:2/4;font-size:14px;color:var(--mute)}
+.body{padding:2px 14px 14px;border-top:1px dashed var(--line);font-size:15px}.body ol{margin:8px 0 8px 1.2em;padding:0}
+.meta{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:6px 18px;margin-top:10px;font-size:14px}.meta span{display:block;color:var(--mute);font-size:13px}
+mark{background:color-mix(in srgb,var(--hot) 30%,transparent);color:inherit;border-radius:2px}
+@media(max-width:600px){details.row>summary{grid-template-columns:auto minmax(0,1fr)}.tags{grid-column:1/3;justify-content:flex-start}.sub{grid-column:1/3}}
+</style>
+<section id="v-issues" hidden>
+  <div class="fl">
+    <input id="iq" type="search" placeholder="Search issue ID, title or task" aria-label="Search issues">
+    <select id="iph" aria-label="Phase"><option value="">All phases</option></select>
+    <select id="ist" aria-label="Status"><option value="">Any status</option><option>Done</option><option>In progress</option><option>Backlog</option></select>
+    <span class="count" id="icount"></span>
+  </div>
+  <div class="rows" id="issues"></div>
+</section>
+
+<section id="v-requirements" hidden>
+  <div class="fl">
+    <input id="rq" type="search" placeholder="Search ID, title, statement or criteria" aria-label="Search requirements">
+    <select id="ra" aria-label="Area"><option value="">All areas</option></select>
+    <select id="rpr" aria-label="Priority"><option value="">All priorities</option><option>Must</option><option>Should</option><option>Could</option></select>
+    <select id="rst" aria-label="Delivered"><option value="">Delivered or not</option><option value="Done">Delivered</option><option value="open">Not yet</option></select>
+    <span class="count" id="rcount"></span>
+  </div>
+  <div class="rows" id="reqs"></div>
+</section>
+<p class="mute" style="font-size:13px;margin-top:22px">A task is done when it is merged, or committed on its issue's branch while the issue is in progress. Numbers come from the repository at the commit shown at the top; the page is refreshed after each merged issue.</p>
+</div></main>
+
+<script>
+{
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const $ = id => document.getElementById(id);
+  const pct = (a, b) => b ? Math.round(a / b * 1000) / 10 : 0;
+  const hl = (t, q) => q ? esc(t).replace(new RegExp('(' + q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')', 'ig'), '<mark>$1</mark>') : esc(t);
+  const tagFor = s => s === 'Done' ? '<span class="tag done">Done</span>' : s === 'In progress' ? '<span class="tag prog">In progress</span>' : '<span class="tag">Not started</span>';
+  let D, byId = {};
+
+  const views = ['overview', 'phases', 'issues', 'requirements'];
+  const route = () => {
+    const v = views.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'overview';
+    views.forEach(n => { $('v-' + n).hidden = n !== v; });
+    document.querySelectorAll('.tabs a').forEach(a => a.setAttribute('aria-current', a.getAttribute('href') === '#' + v ? 'page' : 'false'));
+  };
+
+  const header = () => {
+    const tasks = D.issues.flatMap(i => i.tasks), done = tasks.filter(t => t.done).length;
+    const iss = D.issues.filter(i => i.status === 'Done').length, prog = D.issues.filter(i => i.status === 'In progress').length;
+    const reqDone = D.reqs.filter(r => r.st === 'Done').length;
+    $('pct').textContent = pct(done, tasks.length) + '%';
+    $('pctbar').style.width = Math.max(pct(done, tasks.length), 0.6) + '%';
+    $('stamp').textContent = `Updated ${new Date(D.generated).toLocaleString([], {dateStyle: 'medium', timeStyle: 'short'})} · main at ${D.head}`;
+    $('kpis').innerHTML = [
+      [`${done} / ${tasks.length}`, 'tasks done'], [`${iss} / ${D.issues.length}`, `issues merged · ${prog} in progress`],
+      [`${reqDone} / ${D.reqs.length}`, 'requirements delivered'], [D.prs.length, 'pull requests merged'], [D.tests, 'automated tests on main']
+    ].map(([v, l]) => `<div class="kpi"><b>${esc(v)}</b><span>${esc(l)}</span></div>`).join('');
+  };
+
+  const phaseStats = p => {
+    const is = p.issues.map(id => byId[id]).filter(Boolean), ts = is.flatMap(i => i.tasks);
+    return { is, done: ts.filter(t => t.done).length, total: ts.length, idone: is.filter(i => i.status === 'Done').length };
+  };
+  const current = () => D.phases.find(p => { const s = phaseStats(p); return s.done < s.total; }) || D.phases[D.phases.length - 1];
+
+  const overview = () => {
+    const cur = current();
+    $('road').innerHTML = D.phases.map(p => {
+      const s = phaseStats(p);
+      return `<a class="ph${p === cur ? ' now' : ''}" href="#phases" data-ph="${p.n}">
+        <span class="n">${p.n}</span><span><strong>${esc(p.name)}</strong><span class="mute" style="font-size:13px;display:block">${esc(p.roadmap.split(' (')[0])}</span></span>
+        <span class="bar"><i style="width:${pct(s.done, s.total)}%"></i></span><span class="c">${s.done} / ${s.total}</span></a>`;
+    }).join('');
+    const active = D.issues.filter(i => i.status === 'In progress');
+    const next = cur.issues.map(id => byId[id]).filter(i => i && i.status === 'Backlog').slice(0, 3);
+    $('now').innerHTML = `<h3 style="font-size:17px">Being built now · Phase ${cur.n}</h3>` + (active.length ? active.map(i => `
+      <p style="margin:10px 0 0"><strong>${esc(i.id)}</strong> ${esc(i.t)}</p>
+      <ul class="tasks">${i.tasks.map(t => `<li><span aria-hidden="true">${t.done ? '✓' : '○'}</span><span${t.done ? '' : ' class="mute"'}>${esc(t.id)} — ${esc(t.t)}${t.done ? '' : ' (to do)'}</span></li>`).join('')}</ul>`).join('')
+      : '<p class="mute">Nothing in progress right now; the build is paused or between issues.</p>') +
+      (next.length ? `<p style="margin:14px 0 0;font-size:14px"><span class="mute">Next up:</span> ${next.map(i => esc(i.id + ' ' + i.t)).join(' · ')}</p>` : '');
+    $('log').innerHTML = D.commits.map(c => `<li><span class="mute">${esc(c.d.slice(5, 10))} ${esc(c.d.slice(11, 16))}</span><span>${esc(c.s)} <code class="mute">${esc(c.h)}</code></span></li>`).join('');
+  };
+
+  const issueRow = (i, q) => {
+    const d = i.tasks.filter(t => t.done).length;
+    return `<details class="row"><summary><span class="rid">${hl(i.id, q)}</span><span><strong>${hl(i.t, q)}</strong></span>
+      <span class="tags">${tagFor(i.status)}<span class="tag">${d}/${i.tasks.length} tasks</span><span class="tag">Phase ${i.phase}</span></span>
+      <span class="sub">${esc(D.epics[i.epic] || i.epic)} · size ${esc(i.size)}${i.user ? ' · user-facing' : ''}</span></summary>
+      <div class="body"><ul class="tasks">${i.tasks.map(t => `<li><span aria-hidden="true">${t.done ? '✓' : '○'}</span><span>${hl(t.id + ' — ' + t.t, q)}</span></li>`).join('')}</ul>
+      <div class="meta"><div><span>Requirements</span>${esc(i.reqs.join(', '))}</div>${i.branch ? `<div><span>Branch</span>${esc(i.branch)}</div>` : ''}</div></div></details>`;
+  };
+
+  const phases = () => {
+    $('phases').innerHTML = D.phases.map(p => {
+      const s = phaseStats(p);
+      return `<div class="card" id="phase-${p.n}"><div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;align-items:baseline">
+        <h2 style="font-size:20px">Phase ${p.n} · ${esc(p.name)}</h2><span class="mute" style="font-size:14px">${s.idone} of ${s.is.length} issues · ${s.done} of ${s.total} tasks</span></div>
+        <div class="bar" style="margin:8px 0"><i style="width:${pct(s.done, s.total)}%"></i></div>
+        <p style="margin:0 0 10px;font-size:15px">${esc(p.goal)}</p>
+        <details><summary style="cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600">Issues in build order</summary>
+        <div class="rows" style="margin-top:6px">${s.is.map(i => issueRow(i, '')).join('')}</div></details></div>`;
+    }).join('');
+  };
+
+  const issues = () => {
+    const q = $('iq').value.trim(), ql = q.toLowerCase(), ph = $('iph').value, st = $('ist').value;
+    const rows = D.issues.filter(i => (!ph || String(i.phase) === ph) && (!st || i.status === st) &&
+      (!ql || [i.id, i.t, ...i.tasks.map(t => t.id + ' ' + t.t)].join(' ').toLowerCase().includes(ql)))
+      .sort((a, b) => a.phase - b.phase || a.id.localeCompare(b.id));
+    $('icount').textContent = `${rows.length} of ${D.issues.length}`;
+    $('issues').innerHTML = rows.map(i => issueRow(i, q)).join('') || '<p class="mute">No issue matches.</p>';
+  };
+
+  const reqs = () => {
+    const q = $('rq').value.trim(), ql = q.toLowerCase(), a = $('ra').value, pr = $('rpr').value, st = $('rst').value;
+    const rows = D.reqs.filter(r => (!a || r.a === a) && (!pr || r.pr === pr) && (!st || (st === 'Done' ? r.st === 'Done' : r.st !== 'Done')) &&
+      (!ql || [r.id, r.t, r.s, r.iss, ...r.ac].join(' ').toLowerCase().includes(ql)));
+    $('rcount').textContent = `${rows.length} of ${D.reqs.length}`;
+    $('reqs').innerHTML = rows.slice(0, 250).map(r => `<details class="row"><summary><span class="rid">${hl(r.id, q)}</span><span><strong>${hl(r.t, q)}</strong></span>
+      <span class="tags"><span class="tag">${esc(r.pr)}</span><span class="tag">${esc(r.ph)}</span>${r.st === 'Done' ? '<span class="tag done">Delivered</span>' : ''}</span>
+      <span class="sub">${hl(r.s, q)}</span></summary><div class="body"><strong style="display:block;margin-top:10px">Acceptance criteria</strong>
+      <ol>${r.ac.map(c => `<li>${hl(c, q)}</li>`).join('')}</ol><div class="meta"><div><span>Delivered by</span>${esc(r.iss)} · ${esc(r.st)}</div>
+      <div><span>Verification</span>${esc(r.v)}</div><div><span>Source</span>${esc(r.src)}</div></div></div></details>`).join('')
+      + (rows.length > 250 ? '<p class="mute">Showing the first 250; narrow the search to see the rest.</p>' : '') || '<p class="mute">No requirement matches.</p>';
+  };
+
+  window.addEventListener('hashchange', route);
+  ['iq', 'iph', 'ist'].forEach(id => $(id).addEventListener('input', issues));
+  ['rq', 'ra', 'rpr', 'rst'].forEach(id => $(id).addEventListener('input', reqs));
+  $('road').addEventListener('click', e => { const a = e.target.closest('[data-ph]'); if (a) setTimeout(() => $('phase-' + a.dataset.ph)?.scrollIntoView(), 0); });
+  route();
+
+  (window.__PROGRESS__ ? Promise.resolve(window.__PROGRESS__) : fetch('progress.json').then(r => r.json())).then(d => {
+    D = d; if (D.project) { $('title').textContent = D.project + ' build progress'; document.title = D.project + ' build progress'; } D.issues.forEach(i => { byId[i.id] = i; });
+    $('iph').innerHTML += D.phases.map(p => `<option value="${p.n}">Phase ${p.n}</option>`).join('');
+    $('ra').innerHTML += D.areas.map(a => `<option value="${esc(a.p)}">${esc(a.p)} · ${esc(a.n)}</option>`).join('');
+    header(); overview(); phases(); issues(); reqs();
+  }).catch(() => { $('stamp').textContent = 'The progress data could not be loaded.'; });
+}
+</script>
+</body>
+</html>
