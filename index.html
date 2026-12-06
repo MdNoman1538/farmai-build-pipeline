@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FarmAI Build Pipeline</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: one control bar, a wrapping grid of stage cards with a travelling issue marker, a detail panel and log beside it. */
+:root{--bg:#f4f5f2;--surface:#fff;--ink:#16201d;--muted:#5d6a65;--line:#d9ded9;--accent:#1d4ed8;--opus:#b45309;--sonnet:#0f766e;--haiku:#4d7c0f;--script:#475569;--ok:#15803d;
+--display:"IBM Plex Sans",system-ui,sans-serif;--mono:"IBM Plex Mono",ui-monospace,monospace}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1513;--surface:#18201d;--ink:#e8eeea;--muted:#9aa8a1;--line:#2b3631;--accent:#7aa2ff;--opus:#f0a04b;--sonnet:#4fc3b4;--haiku:#9ccc54;--script:#a3b1c2;--ok:#4ade80;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f1513;--surface:#18201d;--ink:#e8eeea;--muted:#9aa8a1;--line:#2b3631;--accent:#7aa2ff;--opus:#f0a04b;--sonnet:#4fc3b4;--haiku:#9ccc54;--script:#a3b1c2;--ok:#4ade80;color-scheme:dark}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--display);line-height:1.5}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.wrap{max-width:1180px;margin:0 auto;padding:28px 16px 56px;display:flex;flex-direction:column;gap:22px}
+h1{font-size:clamp(1.5rem,3vw,2rem);margin:0;font-weight:600;text-wrap:balance}
+.sub{margin:4px 0 0;color:var(--muted);max-width:68ch}
+.bar{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.grp{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.lab{font-size:.78rem;color:var(--muted);margin-right:4px}
+button,select{font:inherit;font-size:.9rem;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:7px;padding:6px 12px;cursor:pointer}
+button:hover,select:hover{border-color:var(--accent)}
+button:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--bg);font-weight:600}
+.legend{display:flex;flex-wrap:wrap;gap:8px 16px;font-size:.82rem;color:var(--muted)}
+</style>
+<div class="wrap">
+  <header>
+    <h1>How FarmAI gets built</h1>
+    <p class="sub">One issue travels the build pipeline from backlog to merge. Pick a risk class to see which AI model does each job and how hard it thinks. Rules come from WORKFLOW.md section 5, as adopted on 6 December 2026.</p>
+  </header>
+
+  <div class="bar">
+    <div class="grp" role="group" aria-label="Risk class">
+      <span class="lab">Risk class</span>
+      <button type="button" data-cls="routine" aria-pressed="false">Routine</button>
+      <button type="button" data-cls="high" aria-pressed="false">High risk</button>
+      <button type="button" data-cls="critical" aria-pressed="true">Critical</button>
+    </div>
+    <div class="grp">
+      <button type="button" id="prev" aria-label="Previous stage">Back</button>
+      <button type="button" id="play" aria-pressed="true">Pause</button>
+      <button type="button" id="next" aria-label="Next stage">Next</button>
+    </div>
+    <div class="grp">
+      <label class="lab" for="speed">Speed</label>
+      <select id="speed"><option value="0.5">Slow</option><option value="1" selected>Normal</option><option value="2">Fast</option></select>
+    </div>
+  </div>
+  <div class="legend" aria-label="Model legend">
+    <span><span class="b opus">Opus</span> deepest reasoning, used on risky work and the orchestrator</span>
+    <span><span class="b sonnet">Sonnet</span> everyday implementer and checker</span>
+    <span><span class="b haiku">Haiku</span> mechanical chores</span>
+    <span><span class="b script">Script</span> no model, plain checks</span>
+  </div>
+</div>
+
+<style>
+.b{display:inline-block;font-family:var(--mono);font-size:.74rem;padding:2px 8px;border-radius:999px;border:1px solid currentColor;white-space:nowrap}
+.b.opus{color:var(--opus)}.b.sonnet{color:var(--sonnet)}.b.haiku{color:var(--haiku)}.b.script{color:var(--script)}
+.lane{max-width:1180px;margin:0 auto;padding:0 16px}
+.grid{position:relative;display:grid;grid-template-columns:repeat(auto-fit,minmax(168px,1fr));gap:12px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:7px;opacity:.55;transition:opacity .4s,border-color .4s,transform .4s;min-width:0}
+.card.done{opacity:1}
+.card.active{opacity:1;border-color:var(--accent);transform:translateY(-3px);box-shadow:0 6px 18px rgb(0 0 0 / .12)}
+.card .n{font-family:var(--mono);font-size:.72rem;color:var(--muted)}
+.card h3{margin:0;font-size:.98rem;font-weight:600;text-wrap:balance}
+.card .row{display:flex;flex-direction:column;gap:4px;align-items:flex-start}
+.card .tick{margin-top:auto;font-size:.78rem;color:var(--ok);min-height:1.1em}
+.card.par{border-style:dashed}
+.dot{position:absolute;left:0;top:0;width:16px;height:16px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 0 var(--accent);animation:ping 1.6s infinite;transition:transform .7s cubic-bezier(.6,.1,.3,1),opacity .3s;pointer-events:none;z-index:2}
+@keyframes ping{0%{box-shadow:0 0 0 0 rgb(29 78 216 / .5)}100%{box-shadow:0 0 0 14px rgb(29 78 216 / 0)}}
+.prog{height:4px;background:var(--line);border-radius:4px;overflow:hidden;margin:0 0 12px}
+.prog i{display:block;height:100%;width:0;background:var(--accent);transition:width .6s}
+</style>
+<div class="lane">
+  <div class="prog" aria-hidden="true"><i id="progbar"></i></div>
+  <div class="grid" id="grid" aria-live="off"><div class="dot" id="dot"></div></div>
+</div>
+
+<style>
+.under{max-width:1180px;margin:22px auto 0;padding:0 16px;display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:16px}
+@media (max-width:760px){.under{grid-template-columns:1fr}}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px;min-width:0}
+.panel h2{margin:0 0 8px;font-size:1.05rem}
+.panel p{margin:8px 0 0;max-width:62ch}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.log{list-style:none;margin:0;padding:0;font-family:var(--mono);font-size:.78rem;display:flex;flex-direction:column;gap:6px}
+.log li{border-left:3px solid var(--line);padding-left:8px;color:var(--muted)}
+.log li:first-child{border-color:var(--accent);color:var(--ink)}
+.stats{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:12px;font-size:.84rem;color:var(--muted)}
+.stats strong{color:var(--ink);font-variant-numeric:tabular-nums}
+</style>
+<div class="under">
+  <section class="panel" aria-labelledby="dt">
+    <h2 id="dt">Stage</h2>
+    <div class="tags" id="dtags"></div>
+    <p id="dd"></p>
+    <div class="stats" id="stats"></div>
+  </section>
+  <section class="panel" aria-labelledby="lt">
+    <h2 id="lt">What the orchestrator does now</h2>
+    <ul class="log" id="log"></ul>
+  </section>
+</div>
+
+<style>
+.around{max-width:1180px;margin:30px auto 0;padding:0 16px}
+.around h2{font-size:1.15rem;margin:0 0 4px}
+.around>p{margin:0 0 14px;color:var(--muted);max-width:68ch}
+.ag{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.ag article{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:6px}
+.ag h3{margin:0;font-size:.98rem}
+.ag p{margin:0;font-size:.9rem;color:var(--muted)}
+.foot{max-width:1180px;margin:26px auto 0;padding:0 16px;color:var(--muted);font-size:.8rem}
+</style>
+<section class="around">
+  <h2>Around the pipeline</h2>
+  <p>These rules run beside every issue, not inside one.</p>
+  <div class="ag">
+    <article><h3>Parallel worktrees</h3><p>Issues that do not depend on each other run side by side, each in its own worktree. Merges happen one at a time.</p></article>
+    <article><h3>Opus sweep</h3><span><span class="b opus">Opus · xhigh</span></span><p>After every 5 routine issues, or about 1,500 changed lines, one review reads their combined diff for design drift and weak tests, and runs fault injection.</p></article>
+    <article><h3>Bug-to-test</h3><p>Every later bug is fixed with a test that fails without the fix. The origin issue is logged and its area moves up one risk class.</p></article>
+    <article><h3>Weekly check</h3><p>The orchestrator summarises tokens, findings and later bugs per class, then raises any class that leaks bugs: effort first, then model.</p></article>
+    <article><h3>Session handover</h3><span><span class="b haiku">Haiku · low</span></span><p>At each pause the session writes STATE.md, commits, packs the repository and copies it to the Mac so the next session resumes from it.</p></article>
+    <article><h3>Before a real farm</h3><p>Alert-path failure drills, load and soak tests, security scans and a penetration test must pass. These are planned in ISS-0009, 0150, 0154 and 0155.</p></article>
+  </div>
+</section>
+<p class="foot">Source: docs/project/WORKFLOW.md section 5 and ISSUE-METRICS.csv in the FarmAI repository. Token figures are measured totals for merged issues (ISS-0007, ISS-0006, ISS-0004, ISS-0005, ISS-0010), not forecasts. Fault injection stands in for mutation testing, which cannot run on the current xunit v3 setup.</p>
+
+<script>
+(function(){
+  var M={opus:'Opus',sonnet:'Sonnet',haiku:'Haiku',script:'Script'};
+  function b(m,e){return '<span class="b '+m+'">'+M[m]+(e?' · '+e:'')+'</span>';}
+  var ORCH=['opus','medium'];
+  function build(c){
+    var impl=c==='critical'?['opus','high']:c==='high'?['sonnet','high']:['sonnet','medium'];
+    var rev=c==='routine'?[['Quick review','sonnet','high']]
+      :c==='high'?[['Code review','opus','high'],['Requirements check','sonnet','high']]
+      :[['Code review','opus','xhigh'],['Adversarial review','opus','xhigh'],['Requirements check','sonnet','high'],['Fault injection','opus','high']];
+    var s=[];
+    s.push({t:'Pick the issue',who:[ORCH],d:'The orchestrator reads the issue file, its requirement IDs and depends_on, then decides which issues can run in parallel worktrees. It keeps its own turns short and reads no large files.',log:'Orchestrator picks the next issue and opens a worktree.'});
+    s.push({t:'Set the risk class',who:[['script']],d:'risk_class.py reads the files the issue will change. Any match with the sensitive-path list raises the class to high or critical. Nobody may lower it by hand.',log:'risk_class.py prints "'+c+'" for the changed files.'});
+    if(c==='critical') s.push({t:'Design note',who:[['opus','high']],d:'Before any code, Opus writes a short note that maps every failure mode (cross-business leak, lost or duplicate alert, race, failover) to a test.',log:'Opus writes the design note and the test list.'});
+    s.push({t:'Tests first',who:[impl],d:'The implementer writes the acceptance-criteria tests, sees them fail and commits them as a test: commit before the first feat: commit.',log:'Implementer commits failing acceptance tests.'});
+    s.push({t:'Implement',who:[impl],d:c==='critical'?'Opus implements from the design note, in a short brief that names the worktree, requirement IDs, ADRs and verification commands.':'Sonnet implements the tasks from a short brief. Agents never inherit the long design chat.',log:'Implementer writes code until the new tests pass.'});
+    s.push({t:'Automatic gates',who:[['script']],d:'Build with zero warnings, all tests, architecture rules, the forbidden-package test, message contract snapshots and coverage. Everything must pass twice before review.',log:'Gates run: build, tests, architecture, packages, contracts.'});
+    s.push({t:c==='routine'?'Review':'Reviews, in parallel',who:rev.map(function(r){return [r[1],r[2],r[0]];}),par:rev.length>1,d:c==='routine'?'One quick Sonnet review of the changed files checks the code and that every acceptance criterion has a test that asserts it, with tests committed first.':c==='high'?'An Opus code review of the changed files runs next to a Sonnet requirements check. They are independent of the implementer.':'Four independent reviewers run side by side: Opus code review, an Opus adversarial review that tries to break it, a Sonnet requirements check and Opus fault injection that breaks key logic on purpose.',log:'Reviewers start on the changed files only.'});
+    s.push({t:'Fix findings',who:[impl],d:c==='routine'?'One fix round at most. Smaller findings go to the backlog.':'Every must-fix and should-fix is fixed, then the gates run again. Fault-injection survivors get a new test.',log:'Implementer fixes findings and re-runs the gates.'});
+    s.push({t:'PR record and traceability',who:[['haiku','low']],d:'Mechanical work: the PR record, ticking tasks, status Done and requirement rows in TRACEABILITY.',log:'Haiku updates the PR record, board and traceability.'});
+    s.push({t:'Merge',who:[ORCH],d:'Rebase on main and fast-forward merge, one issue at a time, never in batches. A rebase conflict on high-risk or critical files goes to an Opus resolver that is re-reviewed.',log:'Orchestrator rebases and fast-forwards main.'});
+    s.push({t:'Record the metrics',who:[['haiku','low']],d:'One row in ISSUE-METRICS.csv: risk class, models, tokens, findings, fix rounds, merge date. Later bugs are added to the same row.',log:'Haiku appends the metrics row.'});
+    return s;
+  }
+  var TOK={routine:['about 376k','ISS-0007'],high:['about 530k','ISS-0006'],critical:['445k to 767k','ISS-0004, 0005, 0010']};
+  var cls='critical',st=build(cls),idx=0,playing=true,speed=1,timer=null;
+  var grid=document.getElementById('grid'),dot=document.getElementById('dot'),log=document.getElementById('log');
+  var reduce=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if(reduce)playing=false;
+  function whoHtml(w){var t=w[2]?'<span>'+w[2]+'</span> ':'';return t+b(w[0],w[1]);}
+  function render(){
+    st=build(cls);
+    var h='';
+    st.forEach(function(s,i){
+      h+='<div class="card'+(s.par?' par':'')+'" data-i="'+i+'"><span class="n">'+(i+1<10?'0':'')+(i+1)+(s.par?' · parallel':'')+'</span><h3>'+s.t+'</h3><div class="row">'+s.who.map(function(w){return '<div>'+whoHtml(w)+'</div>';}).join('')+'</div><span class="tick"></span></div>';
+    });
+    grid.innerHTML=h+'<div class="dot" id="dot"></div>';
+    dot=document.getElementById('dot');
+    log.innerHTML='';
+    idx=0;update(true);
+  }
+  function update(noLog){
+    var cards=grid.querySelectorAll('.card');
+    cards.forEach(function(c,i){
+      c.classList.toggle('done',i<idx);
+      c.classList.toggle('active',i===idx);
+      c.querySelector('.tick').textContent=i<idx?'done':(i===idx?'running':'');
+    });
+    var fin=idx>=st.length;
+    var s=st[Math.min(idx,st.length-1)];
+    document.getElementById('dt').textContent=fin?'Merged':(idx+1)+'. '+s.t;
+    document.getElementById('dtags').innerHTML=fin?'<span class="b script">main updated</span>':s.who.map(function(w){return whoHtml(w);}).join('');
+    document.getElementById('dd').textContent=fin?'The issue is on main, the metrics row is written and the orchestrator picks the next issue.':s.d;
+    document.getElementById('progbar').style.width=(Math.min(idx,st.length)/st.length*100)+'%';
+    document.getElementById('stats').innerHTML='<span>Tokens for a '+(cls==='high'?'high-risk':cls)+' issue so far: <strong>'+TOK[cls][0]+'</strong> ('+TOK[cls][1]+')</span>';
+    if(!noLog){var li=document.createElement('li');li.textContent=fin?'Orchestrator picks the next issue.':s.log;log.insertBefore(li,log.firstChild);while(log.children.length>6)log.removeChild(log.lastChild);}
+    else if(!fin){var l0=document.createElement('li');l0.textContent=s.log;log.appendChild(l0);}
+    place();
+  }
+  function place(){
+    var c=grid.querySelectorAll('.card')[idx];
+    if(!c){dot.style.opacity='0';return;}
+    var g=grid.getBoundingClientRect(),r=c.getBoundingClientRect();
+    dot.style.opacity='1';
+    dot.style.transform='translate('+(r.left-g.left+r.width-22)+'px,'+(r.top-g.top+8)+'px)';
+  }
+  function step(d){
+    var n=st.length;
+    idx+=d;
+    if(idx<0)idx=0;
+    if(idx>n+0)idx=0;
+    if(idx===0&&d>0){log.innerHTML='';}
+    update(false);
+  }
+  function loop(){
+    clearTimeout(timer);
+    if(!playing)return;
+    timer=setTimeout(function(){step(1);loop();},2600/speed);
+  }
+  document.querySelectorAll('[data-cls]').forEach(function(btn){
+    btn.addEventListener('click',function(){
+      cls=btn.getAttribute('data-cls');
+      document.querySelectorAll('[data-cls]').forEach(function(x){x.setAttribute('aria-pressed',String(x===btn));});
+      render();loop();
+    });
+  });
+  var pb=document.getElementById('play');
+  function setPlay(){pb.setAttribute('aria-pressed',String(playing));pb.textContent=playing?'Pause':'Play';}
+  pb.addEventListener('click',function(){playing=!playing;setPlay();loop();});
+  document.getElementById('next').addEventListener('click',function(){step(1);loop();});
+  document.getElementById('prev').addEventListener('click',function(){step(-1);loop();});
+  document.getElementById('speed').addEventListener('change',function(e){speed=parseFloat(e.target.value);loop();});
+  window.addEventListener('resize',place);
+  setPlay();render();loop();
+})();
+</script>
+</body>
+</html>
